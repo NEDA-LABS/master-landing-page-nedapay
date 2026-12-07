@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createClient, supabaseConfigured } from '@/lib/supabase/server';
 import { signOut } from './actions';
 
-export const metadata = { title: 'Newsroom Admin · NEDApay' };
+export const metadata = { title: 'Newsroom Admin · NEDApay', robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   let email: string | null = null;

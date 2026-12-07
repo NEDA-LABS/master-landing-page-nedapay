@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site";
 import { JetBrains_Mono, Anton, Montserrat, DM_Mono, Ms_Madi } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
@@ -40,7 +41,7 @@ const msMadi = Ms_Madi({
   display: "swap",
 });
 
-const defaultUrl = "https://nedapay.xyz"
+const defaultUrl = siteUrl
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),

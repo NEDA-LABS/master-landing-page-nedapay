@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Terms of Service | NEDApay",
   description:
     "Read NEDApay's Terms of Service to understand your rights and obligations when using our digital payment platform.",
+  alternates: { canonical: '/terms-of-service' },
 };
 
 export default function TermsLayout({ children }: { children: ReactNode }) {
