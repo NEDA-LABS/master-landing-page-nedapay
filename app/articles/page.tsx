@@ -7,6 +7,7 @@ import { getPublishedArticles, formatDate } from '@/lib/articles';
 export const metadata: Metadata = {
   title: 'Articles · NEDApay',
   description: 'News, product updates, and insights from NEDApay.',
+  alternates: { canonical: '/articles' },
 };
 
 export const revalidate = 60;
