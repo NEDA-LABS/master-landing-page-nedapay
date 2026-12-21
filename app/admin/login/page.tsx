@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: 'Admin · Sign in' };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; denied?: string }>;
 }) {
-  const { next } = await searchParams;
+  const { next, denied } = await searchParams;
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#f4eede] dark:bg-black px-4">
       <div className="w-full max-w-sm">
@@ -18,6 +18,11 @@ export default async function LoginPage({
             Newsroom Admin
           </p>
         </div>
+        {denied ? (
+          <p className="mb-4 text-center text-sm text-red-600 dark:text-red-400">
+            This account cannot use the newsroom admin.
+          </p>
+        ) : null}
         <LoginForm next={next ?? '/admin'} />
       </div>
     </main>

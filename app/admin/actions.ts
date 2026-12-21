@@ -5,14 +5,16 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { slugify } from '@/lib/articles';
+import { isNewsroomEditor, sniffImage } from '@/lib/newsroomEditors';
 
-/** Ensure the caller is a signed-in team member; returns their user. */
+/** Ensure the caller is a signed-in editor on NEWSROOM_EDITOR_EMAILS; returns their user. */
 async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
+  if (!isNewsroomEditor(user.email)) throw new Error('Not allowed');
   return user;
 }
 
@@ -23,8 +25,12 @@ export async function signIn(_prev: unknown, formData: FormData) {
   const next = String(formData.get('next') || '/admin');
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
+  if (!isNewsroomEditor(data.user?.email)) {
+    await supabase.auth.signOut();
+    return { error: 'This account cannot use the newsroom admin.' };
+  }
 
   redirect(next.startsWith('/admin') ? next : '/admin');
 }
@@ -43,14 +49,18 @@ export async function uploadImage(formData: FormData): Promise<{ url?: string; e
     if (!file || file.size === 0) return { error: 'No file provided' };
     if (file.size > 8 * 1024 * 1024) return { error: 'Image must be under 8MB' };
 
-    const admin = createAdminClient();
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const bytes = new Uint8Array(await file.arrayBuffer());
+    // Type and extension come from the file's contents, never its name or the browser's claim: the bucket is public,
+    // so an HTML or SVG file stored here would be served from our storage domain.
+    const image = sniffImage(bytes);
+    if (!image) return { error: 'Only JPEG, PNG, GIF or WebP images can be uploaded' };
+
+    const admin = createAdminClient();
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${image.ext}`;
 
     const { error } = await admin.storage
       .from('article-images')
-      .upload(path, bytes, { contentType: file.type || 'image/jpeg', upsert: false });
+      .upload(path, bytes, { contentType: image.type, upsert: false });
     if (error) return { error: error.message };
 
     const { data } = admin.storage.from('article-images').getPublicUrl(path);

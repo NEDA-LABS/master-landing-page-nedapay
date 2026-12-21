@@ -1,4 +1,6 @@
 import { createClient, supabaseConfigured } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { isNewsroomEditor } from '@/lib/newsroomEditors';
 
 export type Article = {
   id: string;
@@ -53,10 +55,23 @@ export async function getArticleBySlug(slug: string): Promise<Article | null> {
   }
 }
 
+/**
+ * Drafts are read on the server with the service-role key, and only after checking the signed-in user is an editor.
+ * The database no longer lets every signed-in account read drafts directly (supabase/schema.sql).
+ */
+async function editorReadClient() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!isNewsroomEditor(user?.email)) throw new Error('Not allowed');
+  return createAdminClient();
+}
+
 /** ALL articles incl. drafts — admin only (RLS requires an authed session). */
 export async function getAllArticlesForAdmin(): Promise<Article[]> {
   if (!supabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = await editorReadClient();
   const { data, error } = await supabase
     .from('articles')
     .select('*')
@@ -68,7 +83,7 @@ export async function getAllArticlesForAdmin(): Promise<Article[]> {
 /** One article by id — admin edit view. */
 export async function getArticleById(id: string): Promise<Article | null> {
   if (!supabaseConfigured()) return null;
-  const supabase = await createClient();
+  const supabase = await editorReadClient();
   const { data, error } = await supabase
     .from('articles')
     .select('*')

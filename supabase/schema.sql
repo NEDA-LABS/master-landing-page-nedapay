@@ -44,12 +44,9 @@ create policy "public reads published"
   on public.articles for select
   using (published = true);
 
--- Authenticated team members can read everything (drafts included).
+-- Drafts are NOT readable by signed-in accounts: anyone can create an account in this project if sign-up is on.
+-- The admin reads drafts on the server with the service-role key after checking NEWSROOM_EDITOR_EMAILS (2026-12-21).
 drop policy if exists "authed reads all" on public.articles;
-create policy "authed reads all"
-  on public.articles for select
-  to authenticated
-  using (true);
 
 -- Writes happen through the server using the service-role key, which
 -- bypasses RLS — so no insert/update/delete policy is needed here.
